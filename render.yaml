@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: leadlatch
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: leadlatch-db
+          property: connectionString
+      - key: RETELL_SECRET
+        sync: false   # set manually in the Render dashboard
+
+databases:
+  - name: leadlatch-db
+    databaseName: leadlatch
+    user: leadlatch

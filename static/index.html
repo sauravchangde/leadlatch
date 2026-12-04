@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>LeadLatch</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .logo { font-size: 1.35rem; font-weight: 700; letter-spacing: -.4px; }
+    .logo span { color: #38bdf8; }
+    .tagline { font-size: .75rem; color: #94a3b8; margin-top: 3px; }
+
+    .btn {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      padding: .5rem 1.1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: .875rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background .15s;
+    }
+    .btn:hover  { background: #2563eb; }
+    .btn:active { background: #1d4ed8; }
+    .btn:disabled { background: #475569; cursor: not-allowed; }
+
+    /* ── Stats bar ── */
+    .stats {
+      display: flex;
+      gap: 1rem;
+      padding: 1.25rem 2rem;
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+    .stat {
+      flex: 1 1 100px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: .875rem 1rem;
+      text-align: center;
+    }
+    .stat-value { font-size: 1.9rem; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: .7rem; color: #64748b; text-transform: uppercase; letter-spacing: .06em; }
+
+    .stat.s-total     .stat-value { color: #1e293b; }
+    .stat.s-new       .stat-value { color: #3b82f6; }
+    .stat.s-contacted .stat-value { color: #f59e0b; }
+    .stat.s-booked    .stat-value { color: #10b981; }
+    .stat.s-closed    .stat-value { color: #6b7280; }
+
+    /* ── Main ── */
+    main { padding: 1.5rem 2rem; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+    .section-title { font-size: .9rem; font-weight: 600; color: #374151; }
+    .refresh-hint  { font-size: .75rem; color: #94a3b8; }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      text-align: left;
+      padding: .65rem 1rem;
+      font-size: .7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: #64748b;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    td {
+      padding: .8rem 1rem;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: .85rem;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .td-name  { font-weight: 600; white-space: nowrap; }
+    .td-phone a { color: #3b82f6; text-decoration: none; }
+    .td-phone a:hover { text-decoration: underline; }
+    .td-issue { color: #374151; max-width: 220px; }
+    .td-slot  { color: #64748b; white-space: nowrap; }
+    .td-time  { color: #94a3b8; white-space: nowrap; font-size: .78rem; }
+
+    /* ── Status ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: .72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-new       { background: #dbeafe; color: #1d4ed8; }
+    .badge-contacted { background: #fef3c7; color: #92400e; }
+    .badge-booked    { background: #d1fae5; color: #065f46; }
+    .badge-closed    { background: #f1f5f9; color: #475569; }
+
+    .status-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .status-select {
+      font-size: .75rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 2px 6px;
+      background: #fff;
+      cursor: pointer;
+      color: #374151;
+      width: fit-content;
+    }
+    .status-select:focus { outline: 2px solid #3b82f6; outline-offset: 1px; }
+
+    /* ── Empty state ── */
+    .empty { text-align: center; padding: 3.5rem 1rem; color: #94a3b8; }
+    .empty-icon  { font-size: 2.5rem; margin-bottom: .75rem; }
+    .empty-title { font-size: 1rem; font-weight: 600; color: #64748b; margin-bottom: .3rem; }
+    .empty-sub   { font-size: .875rem; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem; right: 1.5rem;
+      background: #0f172a;
+      color: #fff;
+      padding: .7rem 1.2rem;
+      border-radius: 8px;
+      font-size: .875rem;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      z-index: 999;
+      max-width: 280px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">&#128222; Lead<span>Latch</span></div>
+    <div class="tagline">Voice-AI Lead Capture Dashboard</div>
+  </div>
+  <button class="btn" id="simBtn" onclick="simulateCall()">+ Simulate Call</button>
+</header>
+
+<div class="stats">
+  <div class="stat s-total">    <div class="stat-value" id="cnt-total">—</div>    <div class="stat-label">Total</div></div>
+  <div class="stat s-new">      <div class="stat-value" id="cnt-new">—</div>      <div class="stat-label">New</div></div>
+  <div class="stat s-contacted"><div class="stat-value" id="cnt-contacted">—</div><div class="stat-label">Contacted</div></div>
+  <div class="stat s-booked">   <div class="stat-value" id="cnt-booked">—</div>   <div class="stat-label">Booked</div></div>
+  <div class="stat s-closed">   <div class="stat-value" id="cnt-closed">—</div>   <div class="stat-label">Closed</div></div>
+</div>
+
+<main>
+  <div class="toolbar">
+    <div class="section-title">All Leads</div>
+    <div class="refresh-hint" id="hint">Refreshes every 30s</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Caller</th>
+          <th>Phone</th>
+          <th>Issue</th>
+          <th>Booked Slot</th>
+          <th>Status</th>
+          <th>Received</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STATUSES = ['new', 'contacted', 'booked', 'closed'];
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function relTime(iso) {
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 60)    return 'just now';
+    if (s < 3600)  return Math.floor(s / 60) + 'm ago';
+    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+    return Math.floor(s / 86400) + 'd ago';
+  }
+
+  function fmtSlot(slot) {
+    if (!slot) return '—';
+    try {
+      return new Date(slot).toLocaleString(undefined, {
+        month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      });
+    } catch { return slot; }
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  async function loadLeads() {
+    const res = await fetch('/leads');
+    const leads = await res.json();
+
+    const counts = { new: 0, contacted: 0, booked: 0, closed: 0 };
+    leads.forEach(l => { if (l.status in counts) counts[l.status]++; });
+    document.getElementById('cnt-total').textContent     = leads.length;
+    document.getElementById('cnt-new').textContent       = counts.new;
+    document.getElementById('cnt-contacted').textContent = counts.contacted;
+    document.getElementById('cnt-booked').textContent    = counts.booked;
+    document.getElementById('cnt-closed').textContent    = counts.closed;
+
+    const tbody = document.getElementById('tbody');
+
+    if (!leads.length) {
+      tbody.innerHTML = `<tr><td colspan="6">
+        <div class="empty">
+          <div class="empty-icon">&#128235;</div>
+          <div class="empty-title">No leads yet</div>
+          <div class="empty-sub">Click <strong>+ Simulate Call</strong> to add one, or fire a real webhook.</div>
+        </div>
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = leads.map(l => `
+      <tr>
+        <td class="td-name">${esc(l.caller_name)}</td>
+        <td class="td-phone">${l.caller_phone
+          ? `<a href="tel:${esc(l.caller_phone)}">${esc(l.caller_phone)}</a>`
+          : '—'}</td>
+        <td class="td-issue">${esc(l.issue_summary) || '—'}</td>
+        <td class="td-slot">${fmtSlot(l.booked_slot)}</td>
+        <td>
+          <div class="status-wrap">
+            <span class="badge badge-${esc(l.status)}">${esc(l.status)}</span>
+            <select class="status-select" onchange="updateStatus('${esc(l.id)}', this.value)">
+              ${STATUSES.map(s => `<option value="${s}"${s===l.status?' selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>
+        </td>
+        <td class="td-time">${relTime(l.created_at)}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function updateStatus(id, status) {
+    const res = await fetch(`/leads/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      toast(`Status → ${status}`);
+      loadLeads();
+    } else {
+      toast('Failed to update status');
+    }
+  }
+
+  async function simulateCall() {
+    const btn = document.getElementById('simBtn');
+    btn.disabled = true;
+    btn.textContent = 'Calling…';
+    try {
+      const res  = await fetch('/simulate-call', { method: 'POST' });
+      const data = await res.json();
+      toast(data.action === 'updated'
+        ? `Updated: ${data.lead.caller_name}`
+        : `New lead: ${data.lead.caller_name}`);
+      loadLeads();
+    } catch {
+      toast('Simulate call failed');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '+ Simulate Call';
+    }
+  }
+
+// Auto-refresh countdown
+  let countdown = 30;
+  setInterval(() => {
+    countdown--;
+    document.getElementById('hint').textContent = `Refreshes in ${countdown}s`;
+    if (countdown <= 0) { countdown = 30; loadLeads(); }
+  }, 1000);
+
+  loadLeads();
+</script>
+</body>
+</html>
